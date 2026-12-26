@@ -1,0 +1,14 @@
+# Build and editor output
+bin/
+obj/
+publish/
+.vs/
+*.user
+
+# Local counter, reminder, and theme data
+tasks.json
+counter_logs.json
+reminders.json
+calendar-theme.txt
+theme.txt
+ 
