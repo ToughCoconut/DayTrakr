@@ -7,6 +7,7 @@ A Windows desktop app for tracking daily counters alongside a calendar and remin
 - Create, rename, reset, and reopen counters.
 - Increment each counter once per day. Resetting a counter starts a new counting cycle without deleting previous calendar entries.
 - Add, edit, complete, and delete reminders in the calendar.
+- Double-click a day to view its reminders on a horizontal timeline, with details and actions for the selected reminder.
 - Delete individual counter entries from the calendar; this reduces the associated counter by one.
 - Choose a calendar theme. New counters inherit it and can be themed independently afterward.
 - Keep the app available in the Windows system tray.

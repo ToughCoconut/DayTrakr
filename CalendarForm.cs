@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace DayCounterWidget;
 
-public sealed class CalendarForm : Form
+public sealed partial class CalendarForm : Form
 {
     private sealed record CalendarPalette(
         Color Page, Color Panel, Color Ink, Color Muted, Color Green,
@@ -105,8 +105,8 @@ public sealed class CalendarForm : Form
         };
         KeyDown += (_, e) =>
         {
-            if (e.KeyCode == Keys.Left) PreviousMonth();
-            if (e.KeyCode == Keys.Right) NextMonth();
+            if (!_dayView.Visible && e.KeyCode == Keys.Left) PreviousMonth();
+            if (!_dayView.Visible && e.KeyCode == Keys.Right) NextMonth();
         };
     }
 
@@ -162,7 +162,11 @@ public sealed class CalendarForm : Form
         };
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 320));
-        root.Controls.Add(body, 0, 1);
+        var bodyHost = new Panel { Dock = DockStyle.Fill, BackColor = Page };
+        root.Controls.Add(bodyHost, 0, 1);
+        _monthView = body;
+        bodyHost.Controls.Add(body);
+        bodyHost.Controls.Add(BuildDayView());
 
         var calendarPanel = new TableLayoutPanel
         {
@@ -224,7 +228,7 @@ public sealed class CalendarForm : Form
             _calendarGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / 6));
             for (var col = 0; col < 7; col++)
             {
-                var button = new Button
+                var button = new DayButton
                 {
                     Dock = DockStyle.Fill,
                     FlatStyle = FlatStyle.Flat,
@@ -240,6 +244,10 @@ public sealed class CalendarForm : Form
                 button.Click += (_, _) =>
                 {
                     if (button.Tag is DateOnly day) SelectDate(day);
+                };
+                button.DoubleClick += (_, _) =>
+                {
+                    if (button.Tag is DateOnly day) OpenDayView(day);
                 };
                 _dayButtons[row, col] = button;
                 _calendarGrid.Controls.Add(button, col, row + 1);
@@ -549,6 +557,7 @@ public sealed class CalendarForm : Form
             }
         }
         RenderAgenda();
+        if (_dayView.Visible) RenderDayView();
     }
 
     private List<object> ItemsFor(DateOnly day)
@@ -755,7 +764,9 @@ public sealed class CalendarForm : Form
             var index = _reminders.FindIndex(reminder => reminder.Id == existing.Id);
             if (index >= 0) _reminders[index] = dialog.Result;
         }
+        if (_dayView.Visible) _selectedReminderId = dialog.Result.Id;
         SaveRemindersAndRefresh();
+        if (_dayView.Visible) ScrollSelectedDayReminderIntoView();
     }
 
     private void DeleteReminder(CalendarReminder reminder)
