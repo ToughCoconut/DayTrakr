@@ -80,7 +80,7 @@ public sealed class CalendarForm : Form
         _counterTasks = TaskStore.Load();
         _calendarTheme = Themes.LoadCalendarTheme();
 
-        Text = "Calendar & Reminders";
+        Text = "DayTrakr";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(900, 650);
         Size = new Size(1120, 760);
