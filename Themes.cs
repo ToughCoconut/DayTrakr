@@ -14,12 +14,12 @@ static class Themes
 {
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "DayCounterWidget",
+        "DayTrakr",
         "theme.txt");
 
     private static readonly string CalendarThemePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "DayCounterWidget",
+        "DayTrakr",
         "calendar-theme.txt");
 
     private static readonly Dictionary<Theme, Bitmap> SwatchCache = new();

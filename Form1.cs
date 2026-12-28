@@ -34,10 +34,6 @@ public partial class Form1 : Form
     private TextBox? _titleEditor;
     private readonly Dictionary<Control, (Rectangle Bounds, float FontSize)> _designLayout = new();
 
-    private bool _dragging;
-    private Point _dragCursorStart;
-    private Point _dragFormStart;
-
     private bool _isExiting;
 
     public event EventHandler? AddTaskRequested;
@@ -57,6 +53,18 @@ public partial class Form1 : Form
         {
             Hide();
         }
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        e.Cancel = true;
+        base.OnDpiChanged(e);
+        Size Rescale(Size size) => new(
+            (int)Math.Round(size.Width * (double)e.DeviceDpiNew / e.DeviceDpiOld),
+            (int)Math.Round(size.Height * (double)e.DeviceDpiNew / e.DeviceDpiOld));
+        var newSize = Rescale(Size);
+        MinimumSize = Rescale(MinimumSize);
+        Bounds = new Rectangle(e.SuggestedRectangle.Location, newSize);
     }
 
     protected override void WndProc(ref Message m)
@@ -211,9 +219,8 @@ public partial class Form1 : Form
 
         foreach (Control dragSurface in new Control[] { this, _countLabel, _captionLabel, _titleLabel, _milestoneLabel })
         {
-            dragSurface.MouseDown += Drag_MouseDown;
-            dragSurface.MouseMove += Drag_MouseMove;
-            dragSurface.MouseUp += Drag_MouseUp;
+            dragSurface.MouseDown += (_, _) => EndTitleEdit(save: true);
+            WindowDrag.Enable(this, dragSurface);
         }
 
         FormClosing += Form1_FormClosing;
@@ -275,8 +282,6 @@ public partial class Form1 : Form
         {
             return;
         }
-
-        _dragging = false;
 
         var editor = new TextBox
         {
@@ -678,35 +683,5 @@ public partial class Form1 : Form
         TaskStore.RemoveTask(_task.Id);
         _isExiting = true;
         Close();
-    }
-
-    private void Drag_MouseDown(object? sender, MouseEventArgs e)
-    {
-        EndTitleEdit(save: true);
-
-        if (e.Button != MouseButtons.Left)
-        {
-            return;
-        }
-
-        _dragging = true;
-        _dragCursorStart = Cursor.Position;
-        _dragFormStart = Location;
-    }
-
-    private void Drag_MouseMove(object? sender, MouseEventArgs e)
-    {
-        if (!_dragging)
-        {
-            return;
-        }
-
-        var diff = Point.Subtract(Cursor.Position, new Size(_dragCursorStart));
-        Location = Point.Add(_dragFormStart, new Size(diff));
-    }
-
-    private void Drag_MouseUp(object? sender, MouseEventArgs e)
-    {
-        _dragging = false;
     }
 }

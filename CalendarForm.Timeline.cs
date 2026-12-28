@@ -4,10 +4,10 @@ namespace DayCounterWidget;
 
 public sealed partial class CalendarForm
 {
-    private const int TimelineHourWidth = 120;
-    private const int TimelineLeft = 32;
-    private const int TimelineItemWidth = 170;
-    private const int TimelineLaneHeight = 58;
+    private int TimelineHourWidth => Z(120);
+    private int TimelineLeft => Z(32);
+    private int TimelineItemWidth => Z(170);
+    private int TimelineLaneHeight => Z(58);
     private readonly TableLayoutPanel _dayView = new();
     private Control _monthView = null!;
     private readonly Label _dayViewDate = new();
@@ -90,7 +90,7 @@ public sealed partial class CalendarForm
         details.RowStyles.Add(new RowStyle(SizeType.Absolute, 27));
         details.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
         details.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         _dayDetailsTitle.Dock = DockStyle.Fill;
         _dayDetailsTitle.ForeColor = Ink;
         _dayDetailsTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
@@ -184,7 +184,7 @@ public sealed partial class CalendarForm
                 lane = laneEnds.Count;
                 laneEnds.Add(0);
             }
-            laneEnds[lane] = x + TimelineItemWidth + 8;
+            laneEnds[lane] = x + TimelineItemWidth + Z(8);
             var item = new Button
             {
                 Text = $"{(validTime ? reminder.Time : "Invalid time")}  {reminder.Title}",
@@ -192,7 +192,7 @@ public sealed partial class CalendarForm
                 Tag = reminder.Id,
                 TextAlign = ContentAlignment.MiddleLeft,
                 AutoEllipsis = true,
-                Bounds = new Rectangle(x, 82 + lane * TimelineLaneHeight, TimelineItemWidth, 46),
+                Bounds = new Rectangle(x, Z(82) + lane * TimelineLaneHeight, TimelineItemWidth, Z(46)),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = reminder.Id == _selectedReminderId ? GreenLight : Panel,
                 ForeColor = reminder.Done ? Muted : Ink,
@@ -211,7 +211,7 @@ public sealed partial class CalendarForm
         }
         _timelineContent.Size = new Size(TimelineLeft + 24 * TimelineHourWidth + TimelineItemWidth,
             Math.Max(_timelineScroll.ClientSize.Height - SystemInformation.HorizontalScrollBarHeight,
-                100 + laneEnds.Count * TimelineLaneHeight));
+                Z(100) + laneEnds.Count * TimelineLaneHeight));
         _timelineContent.Invalidate();
         _timelineScroll.AutoScrollPosition = scrollPosition;
         RenderDayDetails();
@@ -230,9 +230,9 @@ public sealed partial class CalendarForm
         for (int hour = 0; hour <= 24; hour++)
         {
             int x = TimelineLeft + hour * TimelineHourWidth;
-            e.Graphics.DrawLine(linePen, x, 38, x, _timelineContent.Height);
+            e.Graphics.DrawLine(linePen, x, Z(38), x, _timelineContent.Height);
             TextRenderer.DrawText(e.Graphics, $"{hour:00}:00", Font,
-                new Point(x - 2, 12), Muted);
+                new Point(x - Z(2), Z(12)), Muted);
         }
     }
 

@@ -16,10 +16,6 @@ public class InputDialog : Form
     private Theme _selectedTheme = Themes.Default;
     private long _themePickerClosedAt;
 
-    private bool _dragging;
-    private Point _dragCursorStart;
-    private Point _dragFormStart;
-
     private string InputText => _textBox.Text.Trim();
 
     public InputDialog(string title, string prompt, IReadOnlyList<TaskRecord> closedTasks, Theme? initialTheme = null)
@@ -30,6 +26,9 @@ public class InputDialog : Form
         StartPosition = FormStartPosition.CenterScreen;
         ShowInTaskbar = false;
         TopMost = true;
+        SuspendLayout();
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(520, 339);
 
         var theme = _selectedTheme;
@@ -128,8 +127,6 @@ public class InputDialog : Form
         AcceptButton = _okButton;
         CancelButton = _cancelButton;
 
-        var dragSurfaces = new List<Control> { this, _promptLabel };
-
         if (closedTasks.Count > 0)
         {
             var reopenList = new ComboBox
@@ -163,40 +160,10 @@ public class InputDialog : Form
             Controls.Add(reopenList);
         }
 
-        foreach (var dragSurface in dragSurfaces)
-        {
-            dragSurface.MouseDown += Drag_MouseDown;
-            dragSurface.MouseMove += Drag_MouseMove;
-            dragSurface.MouseUp += Drag_MouseUp;
-        }
-    }
+        WindowDrag.Enable(this, this, _promptLabel);
 
-    private void Drag_MouseDown(object? sender, MouseEventArgs e)
-    {
-        if (e.Button != MouseButtons.Left)
-        {
-            return;
-        }
-
-        _dragging = true;
-        _dragCursorStart = Cursor.Position;
-        _dragFormStart = Location;
-    }
-
-    private void Drag_MouseMove(object? sender, MouseEventArgs e)
-    {
-        if (!_dragging)
-        {
-            return;
-        }
-
-        var diff = Point.Subtract(Cursor.Position, new Size(_dragCursorStart));
-        Location = Point.Add(_dragFormStart, new Size(diff));
-    }
-
-    private void Drag_MouseUp(object? sender, MouseEventArgs e)
-    {
-        _dragging = false;
+        ResumeLayout(false);
+        PerformLayout();
     }
 
     private void ToggleThemePicker()

@@ -7,7 +7,7 @@ static class TaskStore
 {
     private static readonly string FolderPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "DayCounterWidget");
+        "DayTrakr");
 
     private static readonly string FilePath = Path.Combine(FolderPath, "tasks.json");
 

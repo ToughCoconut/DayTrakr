@@ -10,6 +10,8 @@ A Windows desktop app for tracking daily counters alongside a calendar and remin
 - Double-click a day to view its reminders on a horizontal timeline, with details and actions for the selected reminder.
 - Delete individual counter entries from the calendar; this reduces the associated counter by one.
 - Choose a calendar theme. New counters inherit it and can be themed independently afterward.
+- On Windows 11, the calendar title bar matches the selected theme unless Windows high contrast is enabled.
+- The calendar zooms its contents to fit as you resize, snap, or maximize the window.
 - Keep the app available in the Windows system tray.
 
 ## Requirements
@@ -47,7 +49,7 @@ Keep the calendar window open to receive reminder alerts. To exit the app comple
 Counters, calendar entries, reminders, and the calendar theme are stored on your device in:
 
 ```text
-%APPDATA%\DayCounterWidget
+%APPDATA%\DayTrakr
 ```
 
 The app does not synchronize this data between devices. Back up this folder if you want to preserve your data when moving to another computer.

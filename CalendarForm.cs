@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace DayCounterWidget;
 
@@ -82,13 +84,18 @@ public sealed partial class CalendarForm : Form
 
         Text = "DayTrakr";
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(900, 650);
-        Size = new Size(1120, 760);
+        MinimumSize = ForDpi(DesignMinimumSize, DeviceDpi);
+        Size = ForDpi(DesignWindowSize, DeviceDpi);
         BackColor = Page;
         Font = new Font("Segoe UI", 9F);
         KeyPreview = true;
 
+        SuspendLayout();
         BuildLayout();
+        CaptureDesign(this);
+        _scale = FittingScale();
+        ApplyDesign(this);
+        ResumeLayout(true);
         CaptureOriginalColors(this);
         ApplyCalendarTheme(_calendarTheme);
         RefreshCounterOptions();
@@ -108,6 +115,14 @@ public sealed partial class CalendarForm : Form
             if (!_dayView.Visible && e.KeyCode == Keys.Left) PreviousMonth();
             if (!_dayView.Visible && e.KeyCode == Keys.Right) NextMonth();
         };
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        var area = Screen.FromControl(this).WorkingArea.Size;
+        MinimumSize = new Size(Math.Min(MinimumSize.Width, area.Width), Math.Min(MinimumSize.Height, area.Height));
+        Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height));
+        base.OnLoad(e);
     }
 
     private void BuildLayout()
@@ -162,6 +177,7 @@ public sealed partial class CalendarForm : Form
         };
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 320));
+        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var bodyHost = new Panel { Dock = DockStyle.Fill, BackColor = Page };
         root.Controls.Add(bodyHost, 0, 1);
         _monthView = body;
@@ -196,10 +212,10 @@ public sealed partial class CalendarForm : Form
         monthBar.Controls.Add(_monthLabel);
         monthBar.Controls.Add(next);
         monthBar.Controls.Add(previous);
-        monthBar.Resize += (_, _) =>
+        monthBar.Layout += (_, _) =>
         {
-            next.Left = monthBar.ClientSize.Width - 8 - next.Width;
-            previous.Left = next.Left - 48;
+            next.Left = monthBar.ClientSize.Width - Z(8) - next.Width;
+            previous.Left = next.Left - Z(48);
         };
         calendarPanel.Controls.Add(monthBar, 0, 0);
 
@@ -264,36 +280,42 @@ public sealed partial class CalendarForm : Form
             Padding = new Padding(16),
         };
         agendaPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        agendaPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 128));
+        agendaPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         agendaPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         agendaPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 1));
-        agendaPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 203));
+        agendaPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 172));
         agendaPanel.Paint += (_, e) => ControlPaint.DrawBorder(e.Graphics, agendaPanel.ClientRectangle, Line, ButtonBorderStyle.Solid);
         body.Controls.Add(agendaPanel, 1, 0);
 
-        var agendaHeader = new Panel
+        var agendaHeader = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Size = new Size(288, 128),
+            AutoSize = true,
+            ColumnCount = 1,
+            RowCount = 3,
             BackColor = Panel,
+            Margin = new Padding(3, 0, 3, 6),
         };
+        agendaHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         var agendaTitle = new Label
         {
             Text = "YOUR AGENDA",
             ForeColor = Green,
             Font = new Font("Segoe UI", 8F, FontStyle.Bold),
             AutoSize = true,
-            Location = new Point(2, 0),
+            Margin = new Padding(0, 0, 0, 4),
         };
-        _agendaDateLabel.SetBounds(2, 22, 250, 52);
+        _agendaDateLabel.AutoSize = true;
+        _agendaDateLabel.Margin = new Padding(0, 0, 0, 8);
         _agendaDateLabel.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
         _agendaDateLabel.ForeColor = Ink;
         var addButton = MakeButton("+  Add reminder", AddReminder, primary: true);
-        addButton.SetBounds(0, 80, 250, 32);
-        addButton.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        agendaHeader.Controls.Add(agendaTitle);
-        agendaHeader.Controls.Add(_agendaDateLabel);
-        agendaHeader.Controls.Add(addButton);
+        addButton.Height = 32;
+        addButton.Dock = DockStyle.Top;
+        addButton.Margin = Padding.Empty;
+        agendaHeader.Controls.Add(agendaTitle, 0, 0);
+        agendaHeader.Controls.Add(_agendaDateLabel, 0, 1);
+        agendaHeader.Controls.Add(addButton, 0, 2);
         agendaPanel.Controls.Add(agendaHeader, 0, 0);
 
         _agendaItems.Dock = DockStyle.Fill;
@@ -301,6 +323,14 @@ public sealed partial class CalendarForm : Form
         _agendaItems.WrapContents = false;
         _agendaItems.AutoScroll = true;
         _agendaItems.BackColor = Panel;
+        _agendaItems.SizeChanged += (_, _) =>
+        {
+            foreach (var card in _agendaItems.Controls.OfType<Panel>())
+            {
+                card.Width = AgendaCardWidth(card);
+                StretchChildren(card);
+            }
+        };
         agendaPanel.Controls.Add(_agendaItems, 0, 1);
         agendaPanel.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Line }, 0, 2);
         agendaPanel.Controls.Add(BuildCounterPanel(), 0, 3);
@@ -348,7 +378,7 @@ public sealed partial class CalendarForm : Form
         var panel = new Panel
         {
             Dock = DockStyle.Fill,
-            Size = new Size(288, 203),
+            Size = new Size(288, 165),
             BackColor = Panel,
             Padding = new Padding(0, 8, 0, 0),
         };
@@ -360,23 +390,8 @@ public sealed partial class CalendarForm : Form
             Font = new Font("Segoe UI", 8F, FontStyle.Bold),
             Location = new Point(0, 6),
         };
-        var hint = new Label
-        {
-            Text = "Create a counter or reopen a saved one.",
-            AutoSize = true,
-            ForeColor = Muted,
-            Font = new Font("Segoe UI", 8F),
-            Location = new Point(0, 24),
-        };
-        var nameLabel = new Label
-        {
-            Text = "COUNTER NAME",
-            AutoSize = true,
-            ForeColor = Muted,
-            Font = new Font("Segoe UI", 7F, FontStyle.Bold),
-            Location = new Point(0, 48),
-        };
-        _counterName.SetBounds(0, 64, 270, 28);
+        _counterName.PlaceholderText = "Counter name";
+        _counterName.SetBounds(0, 28, 270, 28);
         _counterName.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         _counterName.BackColor = Card;
         _counterName.ForeColor = Ink;
@@ -390,15 +405,15 @@ public sealed partial class CalendarForm : Form
             }
         };
         _counterReopen.DropDownStyle = ComboBoxStyle.DropDownList;
-        _counterReopen.SetBounds(0, 99, 270, 28);
+        _counterReopen.SetBounds(0, 61, 270, 28);
         _counterReopen.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         _counterReopen.BackColor = Card;
         _counterReopen.ForeColor = Ink;
         _counterReopen.SelectedIndexChanged += (_, _) => ReopenCounter();
         var createButton = MakeButton("Create counter", CreateCounter, primary: true);
-        createButton.SetBounds(0, 133, 270, 32);
+        createButton.SetBounds(0, 95, 270, 32);
         createButton.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _counterStatus.SetBounds(0, 168, 270, 32);
+        _counterStatus.SetBounds(0, 131, 270, 34);
         _counterStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         _counterStatus.ForeColor = Muted;
         _counterStatus.Font = new Font("Segoe UI", 8F);
@@ -406,8 +421,9 @@ public sealed partial class CalendarForm : Form
         _counterStatus.Text = "Enter a counter name.";
         panel.Controls.AddRange(new Control[]
         {
-            header, hint, nameLabel, _counterName, _counterReopen, createButton, _counterStatus,
+            header, _counterName, _counterReopen, createButton, _counterStatus,
         });
+        panel.SizeChanged += (_, _) => StretchChildren(panel);
         return panel;
     }
 
@@ -493,6 +509,7 @@ public sealed partial class CalendarForm : Form
         bool statusIsSuccess = _counterStatus.ForeColor.ToArgb() == Green.ToArgb();
         _calendarTheme = theme;
         _palette = CalendarPalette.For(theme);
+        if (IsHandleCreated) ApplyTitleBarTheme(Handle, Page, Ink);
 
         foreach (var (control, colors) in _originalColors)
         {
@@ -515,6 +532,36 @@ public sealed partial class CalendarForm : Form
         _counterStatus.ForeColor = statusIsError ? Error : statusIsSuccess ? Green : Muted;
         RefreshCalendar();
         Invalidate(true);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        ApplyTitleBarTheme(Handle, Page, Ink);
+    }
+
+    [DllImport("dwmapi.dll", ExactSpelling = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    private static void ApplyTitleBarTheme(IntPtr handle, Color background, Color foreground)
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
+
+        const int borderColorAttribute = 34;
+        const int captionColorAttribute = 35;
+        const int textColorAttribute = 36;
+        int captionColor = SystemInformation.HighContrast ? -1 : ColorTranslator.ToWin32(background);
+        int textColor = SystemInformation.HighContrast ? -1 : ColorTranslator.ToWin32(foreground);
+        SetTitleBarAttribute(handle, borderColorAttribute, captionColor);
+        SetTitleBarAttribute(handle, captionColorAttribute, captionColor);
+        SetTitleBarAttribute(handle, textColorAttribute, textColor);
+    }
+
+    private static void SetTitleBarAttribute(IntPtr handle, int attribute, int value)
+    {
+        int result = DwmSetWindowAttribute(handle, attribute, ref value, sizeof(int));
+        if (result < 0)
+            Trace.TraceWarning("Could not apply window theme attribute {0}: 0x{1:X8}", attribute, result);
     }
 
     private void RefreshCalendar()
@@ -552,7 +599,7 @@ public sealed partial class CalendarForm : Form
                 button.Enabled = true;
                 button.BackColor = day == _selectedDate ? GreenLight : Panel;
                 button.ForeColor = day == _today || day == _selectedDate ? Green : Ink;
-                button.Font = new Font("Segoe UI", 9F,
+                button.Font = new Font(Font,
                     day == _today || day == _selectedDate ? FontStyle.Bold : FontStyle.Regular);
             }
         }
@@ -587,30 +634,41 @@ public sealed partial class CalendarForm : Form
         var items = ItemsFor(_selectedDate);
         if (items.Count == 0)
         {
-            _agendaItems.Controls.Add(new Label
+            var heading = new Label
             {
                 Text = "Nothing planned yet.",
                 AutoSize = true,
                 ForeColor = Muted,
                 Font = new Font("Segoe UI", 9F),
                 Margin = new Padding(6, 14, 6, 0),
-            });
-            _agendaItems.Controls.Add(new Label
+            };
+            var hint = new Label
             {
                 Text = "Add a reminder to this day.",
                 AutoSize = true,
                 ForeColor = Muted,
                 Font = new Font("Segoe UI", 8F),
                 Margin = new Padding(6, 2, 6, 6),
-            });
+            };
+            foreach (var label in new[] { heading, hint })
+            {
+                CaptureDesign(label);
+                ApplyDesign(label);
+                _agendaItems.Controls.Add(label);
+            }
         }
         else
         {
             foreach (var item in items)
             {
-                _agendaItems.Controls.Add(item is CalendarLogEntry log
+                var card = item is CalendarLogEntry log
                     ? BuildCounterCard(log)
-                    : BuildReminderCard((CalendarReminder)item));
+                    : BuildReminderCard((CalendarReminder)item);
+                CaptureDesign(card);
+                ApplyDesign(card);
+                card.Width = AgendaCardWidth(card);
+                StretchChildren(card);
+                _agendaItems.Controls.Add(card);
             }
         }
     }
@@ -622,7 +680,8 @@ public sealed partial class CalendarForm : Form
         {
             Text = log.Title,
             Location = new Point(0, 0),
-            Size = new Size(240, 32),
+            Size = new Size(270, 32),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             ForeColor = Ink,
             Font = new Font("Segoe UI", 9F, FontStyle.Bold),
             AutoEllipsis = true,
@@ -631,7 +690,8 @@ public sealed partial class CalendarForm : Form
         {
             Text = $"Day {log.DayCount} · {log.Time}",
             Location = new Point(0, 32),
-            Size = new Size(240, 20),
+            Size = new Size(270, 20),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             ForeColor = Green,
             Font = new Font("Segoe UI", 8F, FontStyle.Bold),
         };
@@ -687,7 +747,8 @@ public sealed partial class CalendarForm : Form
         {
             Text = reminder.Title,
             Location = new Point(24, 0),
-            Size = new Size(218, 34),
+            Size = new Size(246, 34),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             ForeColor = reminder.Done ? Muted : Ink,
             Font = new Font("Segoe UI", 9F, FontStyle.Bold),
             AutoEllipsis = true,
@@ -696,7 +757,8 @@ public sealed partial class CalendarForm : Form
         {
             Text = reminder.Time,
             Location = new Point(24, 32),
-            Size = new Size(210, 18),
+            Size = new Size(246, 18),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             ForeColor = Green,
             Font = new Font("Segoe UI", 8F, FontStyle.Bold),
         };
@@ -711,7 +773,8 @@ public sealed partial class CalendarForm : Form
             {
                 Text = reminder.Notes,
                 Location = new Point(24, 84),
-                Size = new Size(218, 44),
+                Size = new Size(246, 44),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
                 ForeColor = Muted,
                 Font = new Font("Segoe UI", 8F),
                 AutoEllipsis = true,
@@ -719,6 +782,9 @@ public sealed partial class CalendarForm : Form
         }
         return card;
     }
+
+    private int AgendaCardWidth(Control card) => _agendaItems.Width -
+        SystemInformation.GetVerticalScrollBarWidthForDpi(DeviceDpi) - card.Margin.Horizontal;
 
     private Panel NewCard(int height) => new()
     {
@@ -912,6 +978,9 @@ public sealed partial class CalendarForm : Form
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
+            SuspendLayout();
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
             ClientSize = new Size(410, 390);
             BackColor = _palette.Panel;
 
@@ -968,6 +1037,8 @@ public sealed partial class CalendarForm : Form
             Controls.AddRange(new Control[] { heading, dateLabel, _title, _time, _notes, cancel, save });
             AcceptButton = save;
             CancelButton = cancel;
+            ResumeLayout(false);
+            PerformLayout();
         }
 
         private void AddFieldLabel(string text, int top)

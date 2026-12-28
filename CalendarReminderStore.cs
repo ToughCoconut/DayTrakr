@@ -17,7 +17,7 @@ internal static class CalendarReminderStore
 {
     private static readonly string FolderPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "DayCounterWidget");
+        "DayTrakr");
     private static readonly string FilePath = Path.Combine(FolderPath, "reminders.json");
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

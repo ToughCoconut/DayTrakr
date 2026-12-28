@@ -18,7 +18,7 @@ static class CalendarLogStore
 {
     private static readonly string FolderPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "DayCounterWidget");
+        "DayTrakr");
     private static readonly string FilePath = Path.Combine(FolderPath, "counter_logs.json");
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
